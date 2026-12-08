@@ -264,7 +264,7 @@ function drawTasks() {
   $('#tinfo').textContent = l.name + '. ' + describe(l);
   checkRows(l, rows.filter(r => !TS.done.has(r[0]) && !TS.tried.has(l.id + '|' + r[0])));
 }
-const describe = l => ({ 'image-infobox': 'The article has no lead image and no infobox. Add a suitable image from Commons and an infobox (done once an image shows).', 'image-exists': 'A free image already exists. Add it to the page.', 'pick-category': 'Choose a suitable photograph from the Commons category and add it.', capture: 'No image found on Commons. Search Commons first; if nothing fits, photograph the subject.',
+const describe = l => ({ 'infobox': 'The article has no infobox. Add a suitable infobox (done once the page uses an Infobox template).', 'image-infobox': 'The article has no lead image and no infobox. Add a suitable image from Commons and an infobox (done once an image shows).', 'image-exists': 'A free image already exists. Add it to the page.', 'pick-category': 'Choose a suitable photograph from the Commons category and add it.', capture: 'No image found on Commons. Search Commons first; if nothing fits, photograph the subject.',
   'wd-image-exists': 'The Commons image exists. Add it to the item as “image” (P18).', 'wd-capture': 'No image anywhere. Photograph the subject, upload it to Commons, then add it as “image” (P18).', 'wd-label': 'Add the Luganda name as the item’s label (language lg).' }[l.kind] || '');
 
 async function wapi(wiki, params) {
@@ -279,6 +279,16 @@ async function checkRows(l, rows) {
       const ids = rows.map(r => r[0]), labelList = l.kind === 'wd-label';
       const j = await wapi(wiki, { action: 'wbgetentities', ids: ids.join('|'), props: labelList ? 'labels' : 'claims', languages: 'lg' });
       for (const id of ids) { const e = j.entities && j.entities[id]; res.set(id, e && !e.missing ? (labelList ? !!(e.labels && e.labels.lg) : !!(e.claims && e.claims.P18 && e.claims.P18.length)) : null); }
+    } else if (wiki === 'enwiki' && l.kind === 'infobox') {
+      const titles = rows.map(r => r[0]), has = {}, seen = {}, normI = {}; let cont = {};
+      for (let k = 0; k < 12; k++) {   // 'templates' is paged, follow the continuation
+        const r = await wapi(wiki, Object.assign({ action: 'query', titles: titles.join('|'), prop: 'templates', tlnamespace: '10', tllimit: 'max', redirects: '1' }, cont));
+        (r.query.normalized || []).forEach(n => normI[n.from] = n.to);
+        (r.query.redirects || []).forEach(n => normI[n.from] = n.to);
+        for (const p of (r.query.pages || [])) { seen[p.title] = !p.missing; if ((p.templates || []).some(x => /^Template:(Infobox|Taxobox|Speciesbox|Automatic taxobox|Subspeciesbox|Infraspeciesbox)/i.test(x.title))) has[p.title] = true; }
+        if (!r.continue) break; cont = r.continue;
+      }
+      for (const t of titles) { let k = normI[t] || t; k = normI[k] || k; res.set(t, seen[k] ? !!has[k] : null); }
     } else if (wiki === 'enwiki') {
       const titles = rows.map(r => r[0]);
       const j = { query: { normalized: [], pages: [] } }, merged = {}; let cont = {};
