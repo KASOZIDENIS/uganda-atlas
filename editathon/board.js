@@ -11,6 +11,11 @@ const DESC_CTX = /wbsetdescription-add/;
 const SITELINK_CTX = /wbsetsitelink-add|wbsetsitelink-set|clientsitelink-update|wblinktitles/;
 const INFOBOX_RE = /infobox/i;
 const DATABOX_RE = /databox/i;
+// Edits whose summary says "databox" but which really add an infobox (checked by hand). Key: 'wiki:revid'.
+const KIND_OVERRIDES = {
+  'enwiki:1387096681': 'infobox', // Sam Egesa, Adellah owobusingye
+  'enwiki:1387073807': 'infobox', // DJ Shiru, Adellah owobusingye
+};
 const ARTICLE_IMAGE_RE = /\b(image|photo|picture|thumb|File:)|\[\[\s*(File|Image|Fayiro|Ekifaananyi)\s*:/i;
 const IMAGE_CTX = /wbcreateclaim|wbsetclaim|wbeditentity|wbsetreference|wbsetclaimvalue/;
 const P18_RE = /\bP18\b/;
@@ -90,8 +95,9 @@ export function classify(wiki, c, config, ctx) {
     const list = map && map.get(title);
     if (list) { out.kinds.push('task'); out.list = list; out.item = title; }
     // article work, recognised from the edit summary
-    if (INFOBOX_RE.test(comment)) { out.kinds.push('infobox'); out.points += P.infobox; }
-    if (DATABOX_RE.test(comment)) { out.kinds.push('databox'); out.points += P.databox; }
+    const asInfobox = INFOBOX_RE.test(comment) || (wiki + ':' + c.revid) in KIND_OVERRIDES;
+    if (asInfobox) { out.kinds.push('infobox'); out.points += P.infobox; }
+    else if (DATABOX_RE.test(comment)) { out.kinds.push('databox'); out.points += P.databox; }
     if (ARTICLE_IMAGE_RE.test(comment) && !INFOBOX_RE.test(comment)) { out.kinds.push('article_image'); out.points += P.article_image; }
   }
   return out;
