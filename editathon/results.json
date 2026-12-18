@@ -1,0 +1,95 @@
+{
+  "_help": "Final, frozen results shown on the Results tab of editathon.html. Source: 'Uganda Mega Editathon 2026 Final Results.pdf' (figures as of 15 December 2026, runner-up recognition updated 16 December 2026).",
+  "asOf": "15 December 2026",
+  "headlines": [
+    {
+      "label": "Participants registered",
+      "value": 92
+    },
+    {
+      "label": "Made at least one counted edit",
+      "value": 75
+    },
+    {
+      "label": "Counted edits",
+      "value": 34307
+    },
+    {
+      "label": "Points scored",
+      "value": 26431
+    },
+    {
+      "label": "Photographs uploaded to Commons",
+      "value": 1043
+    },
+    {
+      "label": "Images connected to Wikidata items",
+      "value": 1439
+    },
+    {
+      "label": "Images added to Wikipedia articles",
+      "value": 556
+    },
+    {
+      "label": "Luganda descriptions added on Wikidata",
+      "value": 1927
+    }
+  ],
+  "editsByProject": [
+    [
+      "Wikidata",
+      22950
+    ],
+    [
+      "Luganda Wikipedia",
+      5585
+    ],
+    [
+      "Wikimedia Commons",
+      2698
+    ],
+    [
+      "English Wikipedia",
+      1542
+    ],
+    [
+      "Runyankore (Incubator)",
+      1532
+    ]
+  ],
+  "whatWasDone": [
+    [
+      "Photographs uploaded to Commons",
+      1043
+    ],
+    [
+      "Images connected to Wikidata items",
+      1439
+    ],
+    [
+      "Images added to Wikipedia articles",
+      556
+    ],
+    [
+      "Luganda descriptions added on Wikidata",
+      1927
+    ],
+    [
+      "Infoboxes added",
+      353
+    ],
+    [
+      "Databoxes added (mostly Luganda Wikipedia)",
+      4073
+    ],
+    [
+      "Wikidata sitelinks",
+      96
+    ],
+    [
+      "Wikidata labels",
+      3892
+    ]
+  ],
+  "pointsNote": "Upload to Commons 5; infobox 3; databox 3; image on a Wikipedia article 2; image on a Wikidata item 2; Luganda label and description 2; sitelink 1. Reverted, undone and deleted edits earn nothing."
+}

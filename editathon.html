@@ -53,6 +53,13 @@ table.t a{color:var(--blue-t)}
 .how h3{font-family:var(--f-display);font-size:22px;margin:22px 0 6px}
 .how p,.how li{color:var(--soft);max-width:78ch}
 .pg{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;font-family:var(--f-data);font-size:12.5px;color:var(--soft)}
+.res-win{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:18px}
+.res-win .pod{text-align:left}
+.res-win .pod .pr{font-family:var(--f-data);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-bottom:6px}
+.res-win .pod .ru{font-size:12.5px;color:var(--soft);margin-top:8px}
+.res-top{background:var(--panel);border:1px solid var(--blue);border-radius:6px;padding:16px;margin-bottom:18px;text-align:center}
+.res-top .u{font-family:var(--f-display);font-size:28px;font-weight:600;color:var(--blue-t)}
+.res-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:16px}
 .note{font-size:12.5px;color:var(--mute);margin-top:8px}
 @media(max-width:720px){.podium{grid-template-columns:1fr}.prog .r{grid-template-columns:1fr}.prog .r .v{text-align:left}.feed .f{grid-template-columns:64px 1fr}.feed .f .pt{display:none}}
 </style>
@@ -83,12 +90,16 @@ table.t a{color:var(--blue-t)}
   </section>
 
   <div class="eh-tabs" id="tabs" role="tablist">
+    <button class="btn" type="button" data-p="results" aria-pressed="false">Final results</button>
+    <button class="btn" type="button" data-p="leaders" aria-pressed="false">Leaderboard</button>
     <button class="btn" type="button" data-p="board" aria-pressed="true">Together</button>
     <button class="btn" type="button" data-p="progress" aria-pressed="false">Progress</button>
     <button class="btn" type="button" data-p="tasks" aria-pressed="false">Task lists</button>
     <button class="btn" type="button" data-p="how" aria-pressed="false">How it works</button>
   </div>
 
+  <section class="eh-panel" id="p-results"></section>
+  <section class="eh-panel" id="p-leaders"></section>
   <section class="eh-panel on" id="p-board"></section>
   <section class="eh-panel" id="p-progress"></section>
   <section class="eh-panel" id="p-tasks"></section>
@@ -119,7 +130,7 @@ const wikiLink = (cfg, wiki, title) => (cfg.wikis[wiki] ? cfg.wikis[wiki].site :
   apply(pref(), false);
 })();
 
-let PSRC = null, CFG, INDEX, CTX, BOARD = null, METRICS = null, PARTS = [], SOURCE = 'none', LAST_OK = null;
+let STANDINGS = null, LEADERS = null, RESULTS = null, PSRC = null, CFG, INDEX, CTX, BOARD = null, METRICS = null, PARTS = [], SOURCE = 'none', LAST_OK = null;
 
 // ---------- tabs
 $('#tabs').addEventListener('click', e => {
@@ -151,6 +162,49 @@ function renderKpis() {
 
 function setLive(kind, text) {
   const b = $('#liveBadge'); b.className = 'live ' + kind; $('#liveText').textContent = text;
+}
+
+// ---------- final results (frozen: editathon/results.json and editathon/leaderboard.json)
+function renderResults() {
+  const R = RESULTS, W = LEADERS, root = $('#p-results');
+  if (!R && !W) { root.innerHTML = '<div class="card empty">Final results will appear here once the editathon has ended.</div>'; return; }
+  let h = '';
+  if (W) {
+    const win = W.winners.map(w => `<div class="pod first"><div class="pr">${esc(w.project)}</div><div class="u">${userLink(w.winner)}</div><div class="p">${fmt(w.points)} pts · winner</div><div class="ru">Runner up: ${userLink(w.runnerUp)} (${fmt(w.runnerUpPoints)})</div></div>`).join('');
+    const overall = W.overall.map((r, i) => `<tr><td class="num">${i + 1}</td><td>${userLink(r.user)}</td><td class="num pts">${fmt(r.points)}</td><td class="num">${fmt(r.edits)}</td></tr>`).join('');
+    h += `<div class="note" style="margin:0 0 12px">Final standings as of ${esc(W.asOf)}.</div>
+      <div class="res-top"><div class="eyebrow">Top scorer overall</div><div class="u">${userLink(W.topScorer.user)}</div><div class="p" style="font-family:var(--f-data);color:var(--soft)">${fmt(W.topScorer.points)} points</div></div>
+      <div class="eyebrow" style="margin:6px 0 10px">Prize winners by project</div><div class="res-win">${win}</div>
+      <div class="card"><div class="eyebrow" style="margin-bottom:8px">Top 10 overall (all projects combined)</div><table class="t"><thead><tr><th class="num">#</th><th>Editor</th><th class="num">Points</th><th class="num">Edits</th></tr></thead><tbody>${overall}</tbody></table></div>`;
+  }
+  if (R) {
+    const kp = R.headlines.map(x => `<div class="kpi"><div class="eyebrow">${esc(x.label)}</div><div class="num big" style="font-family:var(--f-display);font-size:30px;font-weight:600">${fmt(x.value)}</div></div>`).join('');
+    const two = rows => `<table class="t"><tbody>${rows.map(r => `<tr><td>${esc(r[0])}</td><td class="num"><b>${fmt(r[1])}</b></td></tr>`).join('')}</tbody></table>`;
+    h += `<div class="kpis" style="margin-top:18px">${kp}</div>
+      <div class="res-2" style="margin-top:16px"><div class="card"><div class="eyebrow" style="margin-bottom:8px">Where the edits happened</div>${two(R.editsByProject)}</div><div class="card"><div class="eyebrow" style="margin-bottom:8px">What was done</div>${two(R.whatWasDone)}</div></div>
+      <div class="note">${esc(R.pointsNote)}</div>`;
+  }
+  root.innerHTML = h;
+}
+
+// ---------- full leaderboard: every participant (frozen, from editathon/standings.json)
+const LB = { q: '' };
+function renderLeaders() {
+  const R = STANDINGS, root = $('#p-leaders');
+  if (!R) { root.innerHTML = '<div class="card empty">The leaderboard will appear here.</div>'; return; }
+  if (!root.dataset.ready) {
+    root.dataset.ready = '1';
+    root.innerHTML = `<div class="note" style="margin:0 0 12px" id="lbNote"></div>
+      <div class="ctl"><input id="lbq" type="search" placeholder="Find a participant"></div>
+      <div class="tbl-wrap card" style="padding:0"><table class="t" id="lbt"></table></div><div class="note" id="lbcount"></div>
+      <div class="note">${esc(scoreText())}. Reverted, undone and deleted edits earn nothing. Ties share a rank.</div>`;
+    $('#lbq').addEventListener('input', () => { LB.q = $('#lbq').value.trim().toLowerCase(); renderLeaders(); });
+  }
+  const rows = R.users.filter(u => !LB.q || u.user.toLowerCase().includes(LB.q));
+  $('#lbNote').textContent = `Final standings as of ${R.asOf}: all ${fmt(R.users.length)} registered participants. Those with no counted points are listed after the ranked editors.`;
+  $('#lbt').innerHTML = `<thead><tr><th class="num">#</th><th>Editor</th><th class="num">Points</th><th class="num">Edits</th></tr></thead><tbody>` +
+    (rows.map(u => `<tr><td class="num">${u.rank == null ? '–' : u.rank}</td><td>${userLink(u.user)}</td><td class="num pts">${fmt(u.points)}</td><td class="num">${fmt(u.edits)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">No participant found.</td></tr>`) + '</tbody>';
+  $('#lbcount').textContent = LB.q ? fmt(rows.length) + ' of ' + fmt(R.users.length) + ' participants match.' : '';
 }
 
 // ---------- leaderboard
@@ -379,11 +433,16 @@ function drawAll() { renderKpis(); renderBoard(); renderProgress(); }
   CFG = await J('editathon/config.json?t=' + Math.floor(Date.now() / 60000));
   INDEX = await J('editathon/tasks/index.json');
   renderHead(); renderHow();
+  try { RESULTS = await J('editathon/results.json'); } catch (e) { }
+  try { LEADERS = await J('editathon/leaderboard.json'); } catch (e) { }
+  renderResults();
+  try { STANDINGS = await J('editathon/standings.json'); } catch (e) { }
+  renderLeaders();
   const loaded = {};
   await Promise.all(INDEX.lists.filter(l => SMALL_LISTS.includes(l.id)).map(async l => { loaded[l.id] = []; for (let n = 0; n < l.chunks; n++) loaded[l.id].push(...await J(`editathon/tasks/${l.id}.${n}.json`)); }));
   CTX = buildContext(INDEX, loaded);
   await loadParticipants();
-  const h = location.hash.replace('#', ''); if (h && $('#tabs [data-p="' + h + '"]')) $('#tabs [data-p="' + h + '"]').click();
+  const h = location.hash.replace('#', '') || (RESULTS && windowState(CFG) === 'ended' ? 'results' : ''); if (h && $('#tabs [data-p="' + h + '"]')) $('#tabs [data-p="' + h + '"]').click();
   drawAll();
   if (windowState(CFG) !== 'upcoming' && await snapshot()) { setLive('warn', 'Saved copy from ' + new Date(BOARD.generated).toLocaleTimeString('en-GB') + ' · going live…'); drawAll(); }
   await refresh();
